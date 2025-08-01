@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+/.envs/.env
+.env
+venv/
+.DS_Store
+
+# Cloud Function specific (if you were to run local tests with functions-framework)
+.gcloudignore # often automatically generated or used by gcloud CLI
+node_modules/ # if you happen to have a node_modules from other dev
+
