@@ -12,14 +12,16 @@ from dotenv import load_dotenv
 
 # Use environment variables or Google Secret Manager for secure handling.
 # Load from .envs/.env first, then fallback to .env in the root
-dotenv_loaded = load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".envs/.env"))
+dotenv_loaded = load_dotenv(dotenv_path=os.path.join(
+    os.path.dirname(__file__), ".envs/.env"))
 if not dotenv_loaded:
     load_dotenv()  # fallback to .env in the project root
 
 # Validate and assign GEMINI_API_KEY from environment
 YOUR_ACTUAL_GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 if not YOUR_ACTUAL_GEMINI_API_KEY:
-    raise RuntimeError("GEMINI_API_KEY environment variable not set. Please set it in your .env file, .envs/.env, or deployment environment.")
+    raise RuntimeError(
+        "GEMINI_API_KEY environment variable not set. Please set it in your .env file, .envs/.env, or deployment environment.")
 
 
 # Initialize Google Cloud Vision API client
@@ -109,27 +111,39 @@ def extract_document_info(request):
 
     # --- Step 2: Intelligent Extraction with Gemini Model ---
     gemini_prompt = f"""
-    You are an expert at extracting structured information from government identification documents.
-    Analyze the following text, which comes from either a Passport or a Documento Único de Identidad (DUI) from El Salvador.
-    Extract the following key information and return it as a JSON object.
-    Be precise and ensure the JSON is valid. If a field is not found or is ambiguous, set its value to `null`.
+    You are an expert at extracting structured information from various types of documents.
+Analyze the following text from a document and determine its type.
+Based on the document type, extract specific information and return it as a JSON object.
 
-    Here are the fields to extract:
-    - 'document_type': "Passport" or "DUI". Determine this based on the content.
-    - 'full_name': The complete full name of the person as it appears on the document.
-    - 'document_number': The unique identification number (Passport Number or DUI Number).
-    - 'date_of_birth': The person's date of birth in DD/MM/YYYY format (if available).
-    - 'nationality': The person's nationality (e.g., "Salvadoran", "USA").
-    - 'date_of_issue': The date the document was issued in DD/MM/YYYY format (if available).
-    - 'date_of_expiry': The date the document expires in DD/MM/YYYY format (if available).
-    - 'gender': The person's gender (e.g., "M", "F", "Male", "Female").
-    - 'place_of_birth': The person's place of birth (e.g., "San Salvador", "Santa Ana", "USA").
-    - 'marital_status': (Only for DUI) The person's marital status (e.g., "Soltero/a", "Casado/a"). Set to null if not a DUI.
+**Document Types and Fields to Extract:**
+
+- **Passport or Documento Único de Identidad (DUI):**
+    - 'document_type': "Passport" or "DUI".
+    - 'full_name': The complete full name.
+    - 'document_number': The unique identification number.
+    - 'date_of_birth': The person's date of birth in DD/MM/YYYY format.
+    - 'nationality': The person's nationality.
+    - 'date_of_issue': The date the document was issued in DD/MM/YYYY format.
+    - 'date_of_expiry': The date the document expires in DD/MM/YYYY format.
+    - 'gender': The person's gender (e.g., "M", "F").
+    - 'place_of_birth': The person's place of birth.
+    - 'marital_status': (Only for DUI) The person's marital status. Set to null if not a DUI.
     - 'profession_or_occupation': (Only for DUI) The person's profession or occupation. Set to null if not a DUI.
 
-    Strictly respond with only the JSON object. Do not include any additional text or formatting outside the JSON.
+- **Proof of Employment:**
+    - 'document_type': "Proof of Employment".
+    - 'employee_name': The full name of the employee.
+    - 'employer_name': The name of the company or employer.
+    - 'job_title': The employee's official job title.
+    - 'salary': The employee's salary in number format (avoid currency like USD and symbol $).
+    - 'date_of_hire': The start date of employment in DD/MM/YYYY format.
+    - 'employment_status': (e.g., "Full-time", "Part-time", "Contract").
+    - 'company_address': The address of the employer.
+    - 'document_date': The date the proof of employment document was issued.
 
-    Document Text:
+Strictly respond with only the JSON object. Do not include any additional text or formatting outside the JSON. If a field is not found or is ambiguous, set its value to `null`.
+
+Document Text:
     ---
     {document_text}
     ---
